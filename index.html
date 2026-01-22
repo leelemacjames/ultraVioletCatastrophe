@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackbody Radiation: From Oscillators to Atmospheric Effects</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #e9ecef;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            color: #495057;
+        }
+        
+        .tab:hover {
+            background: #dee2e6;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #2a5298;
+            border-bottom: 3px solid #2a5298;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .theory-section {
+            margin-bottom: 40px;
+        }
+        
+        .theory-section h2 {
+            color: #2a5298;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .theory-section h3 {
+            color: #495057;
+            margin: 25px 0 15px 0;
+            font-size: 1.4em;
+        }
+        
+        .equation-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .key-point {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        
+        .control-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #dee2e6;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .value-display {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 500px;
+            width: 100%;
+            margin: 20px 0;
+        }
+        
+        canvas {
+            max-width: 100%;
+        }
+        
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2col {
+                grid-template-columns: 1fr;
+            }
+            
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .tab {
+                font-size: 0.9em;
+                padding: 15px 10px;
+            }
+        }
+        
+        ul, ol {
+            margin-left: 25px;
+            margin-top: 10px;
+        }
+        
+        li {
+            margin-bottom: 8px;
+        }
+        
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌡️ Blackbody Radiation</h1>
+            <p>From Harmonic Oscillators to Atmospheric Absorption</p>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('theory')">Theory & Derivation</button>
+            <button class="tab" onclick="showTab('simulation')">Interactive Simulation</button>
+            <button class="tab" onclick="showTab('applications')">Atmospheric Effects</button>
+        </div>
+        
+        <div class="content">
+            <!-- Theory Tab -->
+            <div id="theory" class="tab-content active">
+                <div class="theory-section">
+                    <h2>The Classical Problem: Ultraviolet Catastrophe</h2>
+                    
+                    <h3>The Setup: Cavity Radiation</h3>
+                    <p>Imagine a hollow metal box heated to temperature T. The walls emit and absorb electromagnetic radiation. At thermal equilibrium, the radiation inside has a characteristic spectrum.</p>
+                    
+                    <div class="key-point">
+                        <strong>Key Classical Assumption:</strong> Electromagnetic waves in the cavity are standing waves, like harmonics on a string. Each allowed frequency mode can have <em>any</em> amount of energy (continuous values).
+                    </div>
+                    
+                    <h3>Classical Prediction (Rayleigh-Jeans Law)</h3>
+                    <p>Using classical statistical mechanics with the equipartition theorem:</p>
+                    <div class="equation-box">
+                        $$B_\nu(T) = \frac{2\nu^2 k_B T}{c^2}$$
+                        <p style="margin-top: 10px;">Where:</p>
+                        <ul>
+                            <li>\(B_\nu(T)\) = spectral radiance per unit frequency</li>
+                            <li>\(\nu\) = frequency of radiation</li>
+                            <li>\(k_B\) = Boltzmann constant</li>
+                            <li>\(c\) = speed of light</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="warning-box">
+                        <strong>⚠️ The Catastrophe:</strong> As \(\nu \to \infty\), \(B_\nu \to \infty\). This predicts infinite energy in the ultraviolet region! A hot object would emit unlimited UV radiation. This clearly doesn't match reality.
+                    </div>
+                    
+                    <h3>The Number of Modes Problem</h3>
+                    <p>The number of standing wave modes between frequency \(\nu\) and \(\nu + d\nu\) in a 3D cavity:</p>
+                    <div class="equation-box">
+                        $$g(\nu) d\nu = \frac{8\pi \nu^2}{c^3} V d\nu$$
+                    </div>
+                    <p>Combined with equipartition energy \(k_B T\) per mode → disaster at high frequencies.</p>
+                </div>
+                
+                <div class="theory-section">
+                    <h2>Planck's Revolutionary Solution</h2>
+                    
+                    <h3>Quantum Harmonic Oscillators</h3>
+                    <p>Planck proposed that the oscillators in the cavity walls (atoms/molecules) can only emit/absorb radiation in discrete energy quanta:</p>
+                    <div class="equation-box">
+                        $$E_n = nh\nu \quad (n = 0, 1, 2, 3, ...)$$
+                        <p style="margin-top: 10px;">Each photon carries energy \(E = h\nu\)</p>
+                    </div>
+                    
+                    <div class="key-point">
+                        <strong>The Critical Insight:</strong> At high frequencies where \(h\nu \gg k_B T\), exciting even one quantum becomes exponentially unlikely. High-frequency modes are "frozen out" at typical temperatures.
+                    </div>
+                    
+                    <h3>Average Energy of a Quantum Oscillator</h3>
+                    <p>Using Boltzmann statistics, the average energy of an oscillator at frequency \(\nu\):</p>
+                    <div class="equation-box">
+                        $$\langle E \rangle = \frac{\sum_{n=0}^{\infty} nh\nu e^{-nh\nu/k_B T}}{\sum_{n=0}^{\infty} e^{-nh\nu/k_B T}}$$
+                        
+                        <p style="margin-top: 15px;">This geometric series evaluates to:</p>
+                        
+                        $$\langle E \rangle = \frac{h\nu}{e^{h\nu/k_B T} - 1}$$
+                    </div>
+                    
+                    <h3>Planck's Law</h3>
+                    <p>Multiply average energy by density of modes:</p>
+                    <div class="equation-box">
+                        $$B_\nu(T) = \frac{2h\nu^3}{c^2} \cdot \frac{1}{e^{h\nu/k_B T} - 1}$$
+                    </div>
+                    
+                    <p><strong>Low frequency limit</strong> (\(h\nu \ll k_B T\)): \(e^{h\nu/k_B T} \approx 1 + h\nu/k_B T\)</p>
+                    <div class="equation-box">
+                        $$B_\nu \approx \frac{2\nu^2 k_B T}{c^2}$$
+                        <p style="margin-top: 10px;">✓ Recovers Rayleigh-Jeans law</p>
+                    </div>
+                    
+                    <p><strong>High frequency limit</strong> (\(h\nu \gg k_B T\)): \(e^{h\nu/k_B T} \gg 1\)</p>
+                    <div class="equation-box">
+                        $$B_\nu \approx \frac{2h\nu^3}{c^2} e^{-h\nu/k_B T}$$
+                        <p style="margin-top: 10px;">✓ Exponential cutoff prevents UV catastrophe!</p>
+                    </div>
+                </div>
+                
+                <div class="theory-section">
+                    <h2>Deriving Wien's Displacement Law</h2>
+                    
+                    <h3>Finding the Peak</h3>
+                    <p>To find maximum, take \(\frac{dB_\nu}{d\nu} = 0\). Let \(x = h\nu / k_B T\):</p>
+                    <div class="equation-box">
+                        $$\frac{d}{dx}\left[\frac{x^3}{e^x - 1}\right] = 0$$
+                        
+                        <p style="margin-top: 15px;">This gives transcendental equation:</p>
+                        
+                        $$3(e^x - 1) = xe^x$$
+                        $$3 - 3e^{-x} = x$$
+                    </div>
+                    
+                    <p>Numerical solution: \(x \approx 2.821\)</p>
+                    
+                    <div class="equation-box">
+                        $$h\nu_{max} = 2.821 \, k_B T$$
+                        
+                        <p style="margin-top: 15px;">Converting to wavelength (\(\lambda = c/\nu\)):</p>
+                        
+                        $$\lambda_{max} T = \frac{hc}{2.821 \, k_B} = 2.898 \times 10^{-3} \text{ m·K}$$
+                    </div>
+                    
+                    <div class="key-point">
+                        <strong>Wien's Displacement Law:</strong> \(\lambda_{max} T = b\) where \(b = 2.898 \times 10^{-3}\) m·K
+                        <br><br>
+                        Hotter objects peak at shorter wavelengths (bluer light).
+                    </div>
+                    
+                    <h3>Physical Interpretation</h3>
+                    <ul>
+                        <li><strong>Sun (5800 K):</strong> \(\lambda_{max} = 500\) nm (green, middle of visible spectrum)</li>
+                        <li><strong>Human body (310 K):</strong> \(\lambda_{max} = 9.3\) μm (infrared)</li>
+                        <li><strong>Cosmic microwave background (2.7 K):</strong> \(\lambda_{max} = 1.1\) mm (microwave)</li>
+                    </ul>
+                </div>
+                
+                <div class="theory-section">
+                    <h2>The Connection: Oscillators → EM Radiation</h2>
+                    
+                    <div class="key-point">
+                        <strong>Fundamental Link:</strong> Accelerating charges emit electromagnetic radiation. Atomic/molecular oscillations are the microscopic source of thermal radiation.
+                    </div>
+                    
+                    <h3>How It Works:</h3>
+                    <ol>
+                        <li><strong>Thermal energy</strong> → atoms/molecules vibrate with various frequencies</li>
+                        <li><strong>Charged particles</strong> in these oscillators accelerate</li>
+                        <li><strong>Accelerating charges</strong> → EM radiation at oscillation frequencies</li>
+                        <li><strong>Quantum constraint</strong> → only integer multiples of \(h\nu\) allowed</li>
+                        <li><strong>Thermal distribution</strong> → Boltzmann statistics determine occupation</li>
+                    </ol>
+                    
+                    <p>The spectrum depends on:</p>
+                    <ul>
+                        <li>Available oscillator frequencies (molecular structure)</li>
+                        <li>Temperature (which modes are thermally accessible)</li>
+                        <li>Quantum energy spacing \(h\nu\)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Simulation Tab -->
+            <div id="simulation" class="tab-content">
+                <div class="control-panel">
+                    <h3 style="margin-bottom: 20px;">Blackbody Spectrum Controls</h3>
+                    
+                    <div class="control-group">
+                        <label>Temperature: <span class="value-display" id="temp-display">5778 K</span></label>
+                        <input type="range" id="temperature" min="1000" max="10000" value="5778" step="100">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="show-classical" checked> Show Classical (Rayleigh-Jeans) Prediction
+                        </label>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="show-wien" checked> Show Wien's Law Peak
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="planckChart"></canvas>
+                </div>
+                
+                <div class="equation-box" style="margin-top: 30px;">
+                    <h3>Current Parameters:</h3>
+                    <p id="wien-calc"></p>
+                    <p id="peak-energy"></p>
+                </div>
+                
+                <div class="theory-section" style="margin-top: 30px;">
+                    <h3>What You're Seeing:</h3>
+                    <ul>
+                        <li><strong>Blue curve:</strong> Planck's law (quantum theory) - matches reality</li>
+                        <li><strong>Red dashed:</strong> Rayleigh-Jeans law (classical) - diverges at UV</li>
+                        <li><strong>Green vertical line:</strong> Wien's displacement law prediction</li>
+                    </ul>
+                    
+                    <p style="margin-top: 15px;"><strong>Try this:</strong></p>
+                    <ul>
+                        <li>Increase temperature → peak moves to shorter wavelength (UV shift)</li>
+                        <li>Notice classical prediction fails catastrophically at short wavelengths</li>
+                        <li>At low frequencies/long wavelengths, classical and quantum agree</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Applications Tab -->
+            <div id="applications" class="tab-content">
+                <div class="theory-section">
+                    <h2>Atmospheric Absorption: Molecular Resonances</h2>
+                    
+                    <h3>Earth's Atmosphere Modifies the Spectrum</h3>
+                    <p>Earth radiates ~255 K blackbody radiation (peak ~11 μm, infrared). But our atmosphere contains molecules with specific vibrational/rotational resonances.</p>
+                    
+                    <div class="key-point">
+                        <strong>Key Concept:</strong> Molecules absorb EM radiation when the photon energy matches allowed quantum transitions between energy levels. These are like forced oscillations at resonance frequencies.
+                    </div>
+                    
+                    <h3>Major Atmospheric Absorbers:</h3>
+                    <div class="grid-2col">
+                        <div>
+                            <h4>CO₂ (Carbon Dioxide)</h4>
+                            <ul>
+                                <li>Bending mode: ~15 μm</li>
+                                <li>Asymmetric stretch: ~4.3 μm</li>
+                                <li>Strong absorption right in Earth's IR peak!</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4>H₂O (Water Vapor)</h4>
+                            <ul>
+                                <li>Rotation-vibration bands: 2.7, 6.3 μm</li>
+                                <li>Broad absorption: 5-7 μm</li>
+                                <li>Variable concentration matters</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4>O₃ (Ozone)</h4>
+                            <ul>
+                                <li>Strong UV absorption: 0.2-0.3 μm</li>
+                                <li>IR absorption: ~9.6 μm</li>
+                                <li>Protects from solar UV</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4>CH₄ (Methane)</h4>
+                            <ul>
+                                <li>Strong IR bands: 3.3, 7.7 μm</li>
+                                <li>28× more potent than CO₂</li>
+                                <li>Increasing concentration concern</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <h3>The Physics: Forced Oscillations</h3>
+                    <div class="equation-box">
+                        <p>Molecule as damped harmonic oscillator driven by EM wave:</p>
+                        $$m\ddot{x} + \gamma\dot{x} + kx = qE_0\cos(\omega t)$$
+                        
+                        <p style="margin-top: 15px;">Resonance when driving frequency matches natural frequency:</p>
+                        $$\omega_{drive} \approx \omega_0 = \sqrt{k/m}$$
+                        
+                        <p style="margin-top: 15px;">At resonance:</p>
+                        <ul>
+                            <li>Maximum energy absorption</li>
+                            <li>Cross-section for absorption peaks</li>
+                            <li>Photon energy = transition energy: \(h\nu = \Delta E\)</li>
+                        </ul>
+                    </div>
+                    
+                    <h3>Atmospheric Windows</h3>
+                    <p>Wavelength regions where atmosphere is transparent:</p>
+                    <ul>
+                        <li><strong>Visible window:</strong> 0.3-0.7 μm (evolution optimized eyes!)</li>
+                        <li><strong>IR window:</strong> 8-13 μm (thermal imaging cameras use this)</li>
+                        <li><strong>Radio window:</strong> cm to m wavelengths (radio astronomy)</li>
+                    </ul>
+                    
+                    <div class="warning-box">
+                        <strong>Greenhouse Effect:</strong> Earth absorbs solar visible light, reradiates IR. Greenhouse gases absorb this IR (resonance!), trap energy. More molecules → more absorption → warmer planet.
+                    </div>
+                </div>
+                
+                <div class="theory-section">
+                    <h2>Stellar Atmospheres: Metallic Chromospheres</h2>
+                    
+                    <h3>Absorption Lines: The Stellar Fingerprint</h3>
+                    <p>Stars aren't perfect blackbodies! Their spectra show dark absorption lines where photospheric photons are absorbed by cooler chromosphere atoms.</p>
+                    
+                    <div class="key-point">
+                        <strong>Metal-Rich Stars:</strong> Higher metallicity → more absorption lines → deviations from Planck curve become more pronounced.
+                        <br><br>
+                        (In astronomy, "metals" = everything heavier than H and He!)
+                    </div>
+                    
+                    <h3>How Metallic Chromospheres Modify Spectra:</h3>
+                    <ol>
+                        <li><strong>More oscillator modes:</strong> Heavy elements have more complex electron configurations → more possible transitions → more absorption frequencies</li>
+                        
+                        <li><strong>Line broadening:</strong> Higher collision rates in denser chromospheres → pressure broadening of absorption features</li>
+                        
+                        <li><strong>Opacity effects:</strong> Wavelength-dependent opacity changes effective photosphere temperature at different λ</li>
+                        
+                        <li><strong>Backwarming:</strong> Absorbed photons re-emitted, some back toward star → complicates simple blackbody model</li>
+                    </ol>
+                    
+                    <h3>Observable Consequences:</h3>
+                    <div class="grid-2col">
+                        <div>
+                            <h4>Metal-Poor Stars</h4>
+                            <ul>
+                                <li>Cleaner blackbody curves</li>
+                                <li>Fewer, weaker absorption lines</li>
+                                <li>Temperature easier to determine</li>
+                                <li>Common in Population II stars (old)</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4>Metal-Rich Stars</h4>
+                            <ul>
+                                <li>Heavily modified spectra</li>
+                                <li>Dense "forest" of lines (UV especially)</li>
+                                <li>Line blanketing effect</li>
+                                <li>Common in Population I stars (young)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <h3>Line Blanketing Effect</h3>
+                    <p>Heavy absorption in UV/blue by metal lines:</p>
+                    <div class="equation-box">
+                        <ul>
+                            <li>Less flux emerges at short wavelengths</li>
+                            <li>Energy redistributed to longer wavelengths</li>
+                            <li>Spectrum appears "redder" than pure blackbody</li>
+                            <li>Can misjudge temperature by ~100-200 K!</li>
+                        </ul>
+                    </div>
+                    
+                    <h3>Practical Example: The Sun</h3>
+                    <p>Our Sun (G2V star) has:</p>
+                    <ul>
+                        <li><strong>Effective temperature:</strong> 5778 K (from total luminosity)</li>
+                        <li><strong>Metallicity:</strong> [Fe/H] ≈ 0 (solar reference)</li>
+                        <li><strong>Fraunhofer lines:</strong> Thousands identified!</li>
+                        <li><strong>Strong absorbers:</strong> Ca II H&K (393.4, 396.8 nm), Na D (589 nm), Mg b (518 nm), Fe lines throughout</li>
+                    </ul>
+                    
+                    <p>These absorptions are quantum transitions in chromospheric atoms - exactly analogous to molecular vibrations in Earth's atmosphere, just with electronic rather than vibrational/rotational modes!</p>
+                </div>
+                
+                <div class="theory-section">
+                    <h2>The Unifying Theme: Resonance & Quantization</h2>
+                    
+                    <div class="key-point">
+                        <strong>Core Connection:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>EM radiation = oscillating E&M fields</li>
+                            <li>Matter = quantum oscillators (atoms, molecules, electrons)</li>
+                            <li>Interaction strongest at resonance: \(h\nu = \Delta E_{levels}\)</li>
+                            <li>Spectrum = superposition of all possible transitions</li>
+                        </ul>
+                    </div>
+                    
+                    <h3>From Blackbodies to Spectroscopy:</h3>
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+                        <tr style="background: #f8f9fa; font-weight: bold;">
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">System</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Oscillator Type</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Energy Scale</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Spectrum</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Perfect Blackbody</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">All frequencies equally</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Continuous</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Planck curve</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Earth Atmosphere</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Molecular vibrations</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">0.1-0.5 eV</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Absorption bands</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Stellar Chromosphere</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Electronic transitions</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">1-10 eV</td>
+                            <td style="padding: 10px; border: 1px solid #dee2e6;">Absorption lines</td>
+                        </tr>
+                    </table>
+                    
+                    <p style="margin-top: 20px;">The mathematics is the same - forced harmonic oscillators with quantum energy levels. Only the energy scales and coupling strengths differ!</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Interactive Blackbody Radiation Explorer | IB Physics HL Resource</p>
+            <p>Dwight School London - Department of Natural Sciences</p>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabName) {
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => tab.classList.remove('active'));
+            contents.forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+        
+        // Constants
+        const h = 6.626e-34;  // Planck constant (J·s)
+        const c = 2.998e8;    // Speed of light (m/s)
+        const k = 1.381e-23;  // Boltzmann constant (J/K)
+        const b = 2.898e-3;   // Wien's constant (m·K)
+        
+        // Planck function (spectral radiance per wavelength)
+        function planck(wavelength, T) {
+            const lambda = wavelength * 1e-9;  // Convert nm to m
+            const exponent = (h * c) / (lambda * k * T);
+            if (exponent > 100) return 0;  // Avoid overflow
+            return (2 * h * c * c) / (Math.pow(lambda, 5) * (Math.exp(exponent) - 1));
+        }
+        
+        // Rayleigh-Jeans approximation
+        function rayleighJeans(wavelength, T) {
+            const lambda = wavelength * 1e-9;  // Convert nm to m
+            return (2 * c * k * T) / Math.pow(lambda, 4);
+        }
+        
+        // Wien's displacement law
+        function wienPeak(T) {
+            return (b / T) * 1e9;  // Return in nm
+        }
+        
+        // Initialize chart
+        let planckChart;
+        
+        function initChart() {
+            const ctx = document.getElementById('planckChart').getContext('2d');
+            planckChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Planck (Quantum)',
+                        data: [],
+                        borderColor: 'rgb(54, 162, 235)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        tension: 0.4,
+                        fill: false
+                    }, {
+                        label: 'Rayleigh-Jeans (Classical)',
+                        data: [],
+                        borderColor: 'rgb(255, 99, 132)',
+                        backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                        borderWidth: 3,
+                        borderDash: [5, 5],
+                        pointRadius: 0,
+                        tension: 0.4,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Blackbody Spectral Radiance',
+                            font: { size: 18 }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        annotation: {
+                            annotations: {}
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: 'Wavelength (nm)',
+                                font: { size: 14 }
+                            },
+                            min: 0,
+                            max: 3000
+                        },
+                        y: {
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: 'Spectral Radiance (arbitrary units)',
+                                font: { size: 14 }
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateChart() {
+            const T = parseFloat(document.getElementById('temperature').value);
+            const showClassical = document.getElementById('show-classical').checked;
+            const showWien = document.getElementById('show-wien').checked;
+            
+            // Generate wavelength range
+            const wavelengths = [];
+            for (let lambda = 100; lambda <= 3000; lambda += 20) {
+                wavelengths.push(lambda);
+            }
+            
+            // Calculate Planck values
+            const planckValues = wavelengths.map(lambda => planck(lambda, T));
+            const maxPlanck = Math.max(...planckValues);
+            
+            // Normalize Planck data to 1.0
+            const planckData = wavelengths.map((lambda, i) => ({
+                x: lambda,
+                y: planckValues[i] / maxPlanck
+            }));
+            
+            // Calculate Rayleigh-Jeans values with same normalization
+            const rjData = wavelengths.map(lambda => {
+                const val = rayleighJeans(lambda, T);
+                const normalized = val / maxPlanck;
+                // Show full divergence but cap for visibility
+                return {
+                    x: lambda,
+                    y: normalized > 5 ? null : normalized
+                };
+            });
+            
+            planckChart.data.datasets[0].data = planckData;
+            planckChart.data.datasets[1].data = showClassical ? rjData : [];
+            
+            // Update y-axis max based on whether classical is shown
+            if (showClassical) {
+                planckChart.options.scales.y.max = 5;
+            } else {
+                planckChart.options.scales.y.max = 1.2;
+            }
+            
+            // Add Wien's law line
+            if (showWien) {
+                const peakLambda = wienPeak(T);
+                
+                if (!planckChart.options.plugins.annotation) {
+                    planckChart.options.plugins.annotation = { annotations: {} };
+                }
+                
+                planckChart.options.plugins.annotation.annotations = {
+                    wienLine: {
+                        type: 'line',
+                        xMin: peakLambda,
+                        xMax: peakLambda,
+                        borderColor: 'rgb(75, 192, 192)',
+                        borderWidth: 3,
+                        borderDash: [10, 5],
+                        label: {
+                            display: true,
+                            content: `Wien's Peak: ${peakLambda.toFixed(0)} nm`,
+                            position: 'end',
+                            backgroundColor: 'rgba(75, 192, 192, 0.8)',
+                            color: 'white',
+                            font: {
+                                size: 12,
+                                weight: 'bold'
+                            }
+                        }
+                    }
+                };
+            } else {
+                if (planckChart.options.plugins.annotation) {
+                    planckChart.options.plugins.annotation.annotations = {};
+                }
+            }
+            
+            planckChart.update('none'); // Update without animation for smoother interaction
+            
+            // Update info display
+            const peakLambda = wienPeak(T);
+            document.getElementById('wien-calc').innerHTML = 
+                `<strong>Wien's Law:</strong> λ<sub>max</sub> = ${peakLambda.toFixed(1)} nm = ${(peakLambda/1000).toFixed(2)} μm`;
+            
+            const peakEnergy = (h * c) / (peakLambda * 1e-9) / (1.602e-19);  // in eV
+            document.getElementById('peak-energy').innerHTML = 
+                `<strong>Peak photon energy:</strong> ${peakEnergy.toFixed(3)} eV`;
+        }
+        
+        // Event listeners
+        document.getElementById('temperature').addEventListener('input', function() {
+            document.getElementById('temp-display').textContent = this.value + ' K';
+            updateChart();
+        });
+        
+        document.getElementById('show-classical').addEventListener('change', updateChart);
+        document.getElementById('show-wien').addEventListener('change', updateChart);
+        
+        // Initialize
+        window.addEventListener('load', function() {
+            initChart();
+            updateChart();
+            MathJax.typesetPromise();
+        });
+    </script>
+</body>
+</html>
